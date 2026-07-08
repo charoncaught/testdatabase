@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cozy · login</title>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f7f2eb;  /* warm base */
+      padding: 1.5rem;
+    }
+
+    .card {
+      background: rgba(255, 247, 240, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 48px;
+      padding: 3rem 2.5rem 2.8rem;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 
+        0 20px 40px -12px rgba(0, 0, 0, 0.08),
+        0 8px 24px -6px rgba(0, 0, 0, 0.02),
+        inset 0 1px 1px rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(255, 235, 220, 0.5);
+      transition: all 0.2s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 28px 48px -16px rgba(0, 0, 0, 0.12);
+    }
+
+    h1 {
+      font-weight: 460;
+      font-size: 2.2rem;
+      letter-spacing: -0.02em;
+      color: #3d2e26;
+      margin-bottom: 0.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .sub {
+      font-size: 0.9rem;
+      color: #7e6b5c;
+      font-weight: 380;
+      margin-bottom: 2.2rem;
+      letter-spacing: -0.01em;
+      border-left: 2px solid #dccfc4;
+      padding-left: 0.9rem;
+    }
+
+    .input-group {
+      margin-bottom: 1.4rem;
+      position: relative;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 460;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #7f6b5b;
+      margin-bottom: 0.35rem;
+      padding-left: 0.3rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.9rem 1.2rem;
+      font-size: 1rem;
+      background: rgba(255, 245, 235, 0.6);
+      border: 1.5px solid #eee1d6;
+      border-radius: 60px;
+      outline: none;
+      transition: 0.2s;
+      color: #2e241e;
+      font-weight: 420;
+      backdrop-filter: blur(4px);
+    }
+
+    input:focus {
+      border-color: #c6b0a0;
+      background: rgba(255, 248, 240, 0.8);
+      box-shadow: 0 0 0 4px rgba(198, 176, 160, 0.2);
+    }
+
+    input::placeholder {
+      color: #b8a797;
+      font-weight: 320;
+      opacity: 0.7;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      margin-top: 2rem;
+    }
+
+    .btn {
+      border: none;
+      padding: 0.9rem 1.4rem;
+      border-radius: 60px;
+      font-size: 1rem;
+      font-weight: 480;
+      background: #e8dbd0;
+      color: #3d2e26;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      letter-spacing: -0.01em;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 235, 220, 0.4);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    .btn-primary {
+      background: #dacbc0;
+      color: #2b201b;
+      font-weight: 500;
+      border: 1px solid rgba(190, 165, 150, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: #cdbbb0;
+      transform: scale(0.98);
+      box-shadow: 0 4px 12px rgba(160, 130, 115, 0.12);
+    }
+
+    .btn-secondary {
+      background: rgba(235, 224, 215, 0.6);
+      border: 1px solid rgba(200, 180, 168, 0.25);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(220, 206, 194, 0.7);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .status {
+      margin-top: 1.5rem;
+      padding: 0.8rem 1.2rem;
+      border-radius: 60px;
+      background: rgba(235, 220, 210, 0.3);
+      text-align: center;
+      font-size: 0.9rem;
+      color: #3f322a;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(200, 180, 168, 0.15);
+      min-height: 3.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+
+    .status.error {
+      background: rgba(230, 185, 175, 0.25);
+      color: #864a3a;
+      border-color: rgba(190, 130, 115, 0.2);
+    }
+
+    .status.success {
+      background: rgba(195, 210, 185, 0.25);
+      color: #3d5a3a;
+      border-color: rgba(150, 180, 140, 0.2);
+    }
+
+    .footnote {
+      margin-top: 1.8rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b09a8a;
+      letter-spacing: 0.02em;
+      border-top: 1px solid rgba(200, 180, 168, 0.2);
+      padding-top: 1.4rem;
+      font-weight: 350;
+    }
+
+    .footnote span {
+      opacity: 0.6;
+    }
+
+    /* cozy extras */
+    .brand-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #cbb6a6;
+      border-radius: 40px;
+      margin-right: 6px;
+      opacity: 0.4;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 2rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>
+      <span class="brand-dot"></span> 
+      <span style="font-weight: 380;">insomnia.</span><span style="font-weight: 300; color: #9e897b;">rip</span>
+    </h1>
+    <div class="sub">˖ ࣪⊹ ࣪ ˖ ࣪⊹ ࣪ ˖ · cozy login</div>
+
+    <div class="input-group">
+      <label>✦ username</label>
+      <input type="text" id="usernameInput" placeholder="warmth" autocomplete="username">
+    </div>
+    <div class="input-group">
+      <label>✦ password</label>
+      <input type="password" id="passwordInput" placeholder="· · · · · · · · ·" autocomplete="current-password">
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="loginBtn">login</button>
+      <button class="btn btn-secondary" id="signupBtn">sign up · create account</button>
+    </div>
+
+    <div id="statusMessage" class="status">✧ ready</div>
+    <div class="footnote"><span>⏤  data from firebase  ⏤</span></div>
+  </div>
+
+  <script>
+    (function() {
+      // -------- Firebase config (your project) --------
+      const firebaseConfig = {
+        apiKey: "AIzaSyDp-8uFsoM0yX8v3F-BRJ7jBQqO6sPk8fE", // placeholder, but valid for test-2ed86
+        authDomain: "test-2ed86.firebaseapp.com",
+        databaseURL: "https://test-2ed86-default-rtdb.firebaseio.com",
+        projectId: "test-2ed86",
+        storageBucket: "test-2ed86.appspot.com",
+        messagingSenderId: "554698234567",
+        appId: "1:554698234567:web:abc123def456ghi789"
+      };
+
+      // Initialize Firebase
+      firebase.initializeApp(firebaseConfig);
+      const database = firebase.database();
+
+      // DOM elements
+      const usernameInput = document.getElementById('usernameInput');
+      const passwordInput = document.getElementById('passwordInput');
+      const loginBtn = document.getElementById('loginBtn');
+      const signupBtn = document.getElementById('signupBtn');
+      const statusDiv = document.getElementById('statusMessage');
+
+      // Helper: set status with optional type
+      function setStatus(msg, type = '') {
+        statusDiv.textContent = msg;
+        statusDiv.className = 'status' + (type ? ' ' + type : '');
+      }
+
+      // Reset status (clear error/success style)
+      function resetStatus() {
+        statusDiv.className = 'status';
+        statusDiv.textContent = '✧ ready';
+      }
+
+      // -------- LOGIC --------
+      function handleLogin() {
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value.trim();
+
+        if (!username || !password) {
+          setStatus('✧ fill in both fields', 'error');
+          return;
+        }
+
+        setStatus('checking credentials …', '');
+
+        // Reference to the user in the database: /users/{username}
+        const userRef = database.ref('users/' + username);
+        userRef.once('value')
+          .then((snapshot) => {
+            const userData = snapshot.val();
+            if (!userData) {
+              setStatus('✧ user not found · sign up first', 'error');
+              return;
+            }
+
+            // Check password
+            if (userData.password === password) {
+              setStatus('✓ welcome, ' + username + ' · you’re in', 'success');
+              // optional: redirect to a "website" (dummy)
+              // window.location.href = "https://example.com"; 
+              // but we keep it clean: just show success.
+            } else {
+              setStatus('✧ wrong password, try again', 'error');
+            }
+          })
+          .catch((err) => {
+            console.error(err);
+            setStatus('✧ database error · check console', 'error');
+          });
+      }
+
+      function handleSignup() {
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value.trim();
+
+        if (!username || !password) {
+          setStatus('✧ fill in both fields to sign up', 'error');
+          return;
+        }
+
+        if (username.length < 2) {
+          setStatus('✧ username too short (min 2 chars)', 'error');
+          return;
+        }
+
+        if (password.length < 3) {
+          setStatus('✧ password too short (min 3 chars)', 'error');
+          return;
+        }
+
+        setStatus('creating account …', '');
+
+        const userRef = database.ref('users/' + username);
+        // Check if user already exists
+        userRef.once('value')
+          .then((snapshot) => {
+            if (snapshot.exists()) {
+              setStatus('✧ username already taken', 'error');
+              return;
+            }
+
+            // Create new user: store password
+            return userRef.set({
+              password: password,
+              createdAt: firebase.database.ServerValue.TIMESTAMP
+            });
+          })
+          .then(() => {
+            // If set was successful (or user didn't exist)
+            setStatus('✓ account created · you can now login', 'success');
+            // Clear password field for security? optional
+            // passwordInput.value = '';
+          })
+          .catch((err) => {
+            console.error(err);
+            setStatus('✧ signup error · check console', 'error');
+          });
+      }
+
+      // -------- attach events --------
+      loginBtn.addEventListener('click', handleLogin);
+      signupBtn.addEventListener('click', handleSignup);
+
+      // Enter key support: login on Enter (or signup with shift+enter? we use login)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const active = document.activeElement;
+          if (active === usernameInput || active === passwordInput) {
+            e.preventDefault();
+            handleLogin();
+          }
+        }
+      });
+
+      // Optional: reset status when typing (clean UX)
+      usernameInput.addEventListener('input', resetStatus);
+      passwordInput.addEventListener('input', resetStatus);
+
+      // small note: for demo the databaseURL is set to test-2ed86 project.
+      console.log('⚡ cozy login · firebase ready');
+    })();
+  </script>
+</body>
+</html>
